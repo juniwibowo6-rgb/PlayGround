@@ -3,7 +3,7 @@
   const ctx = canvas.getContext('2d');
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => [...document.querySelectorAll(s)];
-  const W = 1800, H = 1040;
+  const W = 4800, H = 3200;
   const rand = (a,b) => a + Math.random() * (b-a);
   const clamp = (n,a,b) => Math.max(a,Math.min(b,n));
   const dist = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
@@ -17,19 +17,20 @@
   const clampCanvas=()=>{vw=innerWidth;vh=innerHeight;dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.floor(vw*dpr);canvas.height=Math.floor(vh*dpr);canvas.style.width=vw+'px';canvas.style.height=vh+'px';ctx.setTransform(dpr,0,0,dpr,0,0)};
   addEventListener('resize',clampCanvas); clampCanvas();
   const createDucks=()=>{
-    player={x:220,y:520,team:0,name:'YOU',color:'#f2c75e',hp:100,maxHp:100,rad:17,speed:210,attack:0,ai:false,face:1,invuln:0};
+    player={x:520,y:1600,team:0,name:'YOU',color:'#f2c75e',hp:100,maxHp:100,rad:17,speed:210,attack:0,ai:false,face:1,invuln:0};
     const count=mode==='solo'?1:mode==='duo'?2:3;
     ducks=[player];
-    for(let i=0;i<count-1;i++)ducks.push({x:rand(145,280),y:rand(440,600),team:0,name:['PIP','BEANS'][i%2],color:i?'#8fd0cb':'#b8a1dc',hp:90,maxHp:90,rad:16,speed:134,attack:rand(.2,1),ai:true,role:'gather',target:null,face:1});
+    for(let i=0;i<count-1;i++)ducks.push({x:rand(450,650),y:rand(1520,1700),team:0,name:['PIP','BEANS'][i%2],color:i?'#8fd0cb':'#b8a1dc',hp:90,maxHp:90,rad:16,speed:134,attack:rand(.2,1),ai:true,role:'gather',target:null,face:1});
     const enemyCount=mode==='ffa'?3:mode==='solo'?1:2;
-    for(let i=0;i<enemyCount;i++)ducks.push({x:rand(1500,1650),y:rand(420,620),team:1,name:['QUACKER','HONK','WADDLES'][i],color:['#ee806b','#dbad59','#b87d6b'][i],hp:90,maxHp:90,rad:16,speed:120,attack:rand(.2,1),ai:true,role:'gather',target:null,face:-1});
-    bases=[{x:185,y:520,team:0,hp:100,maxHp:100,name:'HOME NEST',r:58},{x:1608,y:520,team:1,hp:100,maxHp:100,name:'RIVAL NEST',r:58}];
-    if(mode==='ffa') bases.push({x:900,y:165,team:2,hp:100,maxHp:100,name:'WILD NEST',r:50});
-    loot=[];builds=[];shots=[];particles=[];score=0;gatherCount=0;elapsed=0;timerLeft=180;inventory.wood=8;inventory.metal=4;inventory.seeds=4;targetBase=bases.find(b=>b.team===1);over=false;
-    // Keep a guaranteed starter haul close to the player so gathering is easy to discover.
-    spawnLoot(270,520,'wood');spawnLoot(296,555,'metal');spawnLoot(300,480,'seeds');
-    for(let i=0;i<31;i++)spawnLoot(rand(330,1450),rand(125,915),['wood','metal','seeds'][Math.floor(Math.random()*3)]);
-    for(let i=0;i<12;i++)spawnLoot(rand(320,1480),rand(140,920),Math.random()<.58?'wood':'seeds');
+    for(let i=0;i<enemyCount;i++)ducks.push({x:rand(4150,4380),y:rand(2480,2680),team:1,name:['QUACKER','HONK','WADDLES'][i],color:['#ee806b','#dbad59','#b87d6b'][i],hp:90,maxHp:90,rad:16,speed:120,attack:rand(.2,1),ai:true,role:'gather',target:null,face:-1});
+    bases=[{x:470,y:1600,team:0,hp:100,maxHp:100,name:'HOME NEST',r:58},{x:4260,y:2580,team:1,hp:100,maxHp:100,name:'RIVAL NEST',r:58}];
+    if(mode==='ffa') bases.push({x:2420,y:560,team:2,hp:100,maxHp:100,name:'WILD NEST',r:50});
+    loot=[];builds=[];shots=[];particles=[];score=0;gatherCount=0;elapsed=0;timerLeft=0;inventory.wood=8;inventory.metal=4;inventory.seeds=4;targetBase=bases.find(b=>b.team===1);over=false;
+    // Guaranteed starter haul and dense resources across six broad regions.
+    spawnLoot(570,1600,'wood');spawnLoot(598,1635,'metal');spawnLoot(602,1560,'seeds');
+    for(let i=0;i<180;i++){const region=i%6;const bx=[650,1450,2380,3340,3980,2680][region];const by=[900,2150,1450,680,3080,2720][region];spawnLoot(clamp(rand(bx-420,bx+420),100,W-100),clamp(rand(by-380,by+380),100,H-100),['wood','metal','seeds'][Math.floor(Math.random()*3)])}
+    for(let i=0;i<50;i++){const bx=rand(180,W-180),by=rand(180,H-180);spawnLoot(bx,by,Math.random()<.58?'wood':'seeds')}
+    for(let i=0;i<10;i++)spawnLoot(rand(520,4270),rand(400,2700),'metal');
     syncHUD();
   };
   function spawnLoot(x,y,type){loot.push({x,y,type,amount:type==='wood'?3:type==='metal'?2:2,phase:rand(0,7),taken:false})}
@@ -101,13 +102,18 @@
   }
   function drawLoot(item,t){if(item.taken)return;const bob=Math.sin(t*3+item.phase)*2.5;ctx.save();ctx.translate(item.x,item.y+bob);ctx.fillStyle='#25321e66';ctx.beginPath();ctx.ellipse(5,10,15,6,-.08,0,Math.PI*2);ctx.fill();if(item.type==='wood'){ctx.rotate(-.27);ctx.fillStyle='#806039';ctx.fillRect(-10,-5,21,9);ctx.fillStyle='#bd945b';ctx.fillRect(-10,-8,21,5);ctx.fillStyle='#dfbf81';ctx.fillRect(-7,-8,3,12);ctx.fillStyle='#60472d';ctx.fillRect(-10,4,21,3)}else if(item.type==='metal'){ctx.fillStyle='#637c72';ctx.beginPath();ctx.moveTo(-9,5);ctx.lineTo(-8,-5);ctx.lineTo(0,-10);ctx.lineTo(9,-5);ctx.lineTo(7,5);ctx.lineTo(-2,8);ctx.closePath();ctx.fill();ctx.fillStyle='#809e91';ctx.beginPath();ctx.moveTo(-9,-5);ctx.lineTo(0,-10);ctx.lineTo(9,-5);ctx.lineTo(0,-1);ctx.closePath();ctx.fill();ctx.fillStyle='#d0dcc4';ctx.fillRect(-4,-5,6,2)}else{ctx.fillStyle='#899c50';ctx.beginPath();ctx.ellipse(0,2,5,8,.35,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(-7,4,4,7,-.5,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(7,4,4,7,.5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#dbe88a';ctx.beginPath();ctx.ellipse(-1,-2,5,7,.35,0,Math.PI*2);ctx.fill();ctx.fillStyle='#eed98b';ctx.beginPath();ctx.arc(0,-3,2,0,Math.PI*2);ctx.fill()}ctx.restore();}
   function drawGround(t){ctx.fillStyle='#788d5e';ctx.fillRect(0,0,W,H);
+    // Large-world landmarks: ponds, meadow regions, and old-growth islands.
+    ctx.fillStyle='#5f7f73';ctx.beginPath();ctx.ellipse(820,620,520,240,-.18,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#a9b987';ctx.lineWidth=18;ctx.beginPath();ctx.ellipse(820,620,520,240,-.18,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle='#5d7d87';ctx.beginPath();ctx.ellipse(3580,2050,620,300,.24,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#b1b78b';ctx.lineWidth=20;ctx.beginPath();ctx.ellipse(3580,2050,620,300,.24,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle='#667e58';ctx.beginPath();ctx.ellipse(2360,2780,700,360,.08,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#91a96e22';ctx.beginPath();ctx.ellipse(2400,1600,820,520,0,0,Math.PI*2);ctx.fill();
     // subtle 3D top-view shading: light from upper-left
     const grd=ctx.createLinearGradient(0,0,W,H);grd.addColorStop(0,'#91a87538');grd.addColorStop(.48,'#78905f00');grd.addColorStop(1,'#3f55353f');ctx.fillStyle=grd;ctx.fillRect(0,0,W,H);
     ctx.save();ctx.strokeStyle='#b7ca8940';ctx.lineWidth=1;for(let x=0;x<W;x+=80){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x-420,H);ctx.stroke()}ctx.restore();
     // meadow patches and color variation
     for(let i=0;i<45;i++){const x=((i*371+71)%W),y=((i*197+139)%H);ctx.fillStyle=i%3===0?'#87996a22':'#536e4c15';ctx.beginPath();ctx.ellipse(x,y,randSeed(i,40,130),randSeed(i+3,18,64),.25,0,7);ctx.fill()}
-    // central meadow path
-    ctx.fillStyle='#b2a072';ctx.beginPath();ctx.moveTo(260,495);ctx.bezierCurveTo(600,415,1120,620,1540,500);ctx.lineTo(1540,575);ctx.bezierCurveTo(1120,695,600,490,260,565);ctx.closePath();ctx.fill();ctx.fillStyle='#c2b184';ctx.globalAlpha=.42;ctx.beginPath();ctx.moveTo(260,515);ctx.bezierCurveTo(600,435,1120,640,1540,520);ctx.lineTo(1540,540);ctx.bezierCurveTo(1120,660,600,455,260,535);ctx.closePath();ctx.fill();ctx.globalAlpha=1;
+    // Cross-country waddleway connecting the distant nests and settlements.
+    ctx.fillStyle='#b2a072';ctx.beginPath();ctx.moveTo(470,1535);ctx.bezierCurveTo(1250,1380,1700,1800,2400,1600);ctx.bezierCurveTo(3000,1420,3580,2350,4260,2515);ctx.lineTo(4260,2645);ctx.bezierCurveTo(3540,2480,2980,1560,2400,1680);ctx.bezierCurveTo(1700,1880,1250,1460,470,1670);ctx.closePath();ctx.fill();ctx.fillStyle='#c2b184';ctx.globalAlpha=.42;ctx.beginPath();ctx.moveTo(470,1580);ctx.bezierCurveTo(1250,1430,1700,1840,2400,1640);ctx.bezierCurveTo(3000,1470,3580,2390,4260,2560);ctx.lineTo(4260,2590);ctx.bezierCurveTo(3540,2520,2980,1510,2400,1660);ctx.bezierCurveTo(1700,1860,1250,1450,470,1620);ctx.closePath();ctx.fill();ctx.globalAlpha=1;
     // pond corner
     ctx.fillStyle='#718d78';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(260,0);ctx.bezierCurveTo(340,80,265,215,320,280);ctx.bezierCurveTo(250,380,128,303,0,362);ctx.closePath();ctx.fill();ctx.strokeStyle='#b4c092';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(260,0);ctx.bezierCurveTo(340,80,265,215,320,280);ctx.bezierCurveTo(250,380,128,303,0,362);ctx.stroke();
     ctx.fillStyle='#678493';ctx.beginPath();ctx.moveTo(W,0);ctx.lineTo(W-235,0);ctx.bezierCurveTo(W-335,130,W-190,235,W-295,340);ctx.bezierCurveTo(W-190,405,W-100,333,W,390);ctx.closePath();ctx.fill();ctx.strokeStyle='#b4c092';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(W-235,0);ctx.bezierCurveTo(W-335,130,W-190,235,W-295,340);ctx.bezierCurveTo(W-190,405,W-100,333,W,390);ctx.stroke();
@@ -120,10 +126,11 @@
   }
   function randSeed(n,a,b){let v=Math.sin(n*127.1+311.7)*43758.5453;v-=Math.floor(v);return a+v*(b-a)}
   function drawWorld(t){const cam=camera();ctx.save();ctx.translate(cam.x,cam.y);drawGround(t);
-    // boundary stakes
-    for(let i=0;i<26;i++){let x=i*70+12;ctx.fillStyle='#664f37';ctx.fillRect(x,14,5,15);ctx.fillRect(x,H-28,5,15)}
+    // boundary stakes mark the far frontier
+    for(let i=0;i<70;i++){let x=i*(W/69);ctx.fillStyle='#664f37';ctx.fillRect(x,14,5,15);ctx.fillRect(x,H-28,5,15)}
+    for(let i=0;i<47;i++){let y=i*(H/46);ctx.fillStyle='#664f37';ctx.fillRect(14,y,15,5);ctx.fillRect(W-29,y,15,5)}
     // map labels
-    ctx.font='9px DM Mono,monospace';ctx.textAlign='center';ctx.fillStyle='#e8e2c36e';ctx.fillText('THE WADDLEWAY',900,487);ctx.fillText('POND MEADOWS',900,104);
+    ctx.font='11px DM Mono,monospace';ctx.textAlign='center';ctx.fillStyle='#e8e2c38a';ctx.fillText('MALLARD MEADOWS',520,1530);ctx.fillText('WADDLEWAY CROSSING',2400,1550);ctx.fillText('THE DEEP REEDS',3580,1980);ctx.fillText('RIVAL LOWLANDS',4260,2510);ctx.fillText('OLD PINE GROVE',2360,2740);
     loot.forEach(x=>drawLoot(x,t));builds.forEach(x=>drawBuild(x,t));bases.forEach(b=>drawBase(b,t));
     ducks.filter(d=>d.team!==0).forEach(d=>drawDuck(d,t));ducks.filter(d=>d.team===0).forEach(d=>drawDuck(d,t));
     shots.forEach(s=>{ctx.fillStyle=s.team===0?'#fff5b2':'#ffb27b';ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=14;ctx.beginPath();ctx.ellipse(s.x,s.y-5,5,3.2,.3,0,7);ctx.fill();ctx.fillStyle='#ffffffaa';ctx.beginPath();ctx.arc(s.x-1,s.y-6,1.4,0,7);ctx.fill();ctx.shadowBlur=0});
@@ -132,7 +139,8 @@
     if(started&&!paused&&canAfford(selectedBuild)){const p=screenToWorld(pointer.x,pointer.y);if(Math.hypot(p.x-player.x,p.y-player.y)<245){ctx.globalAlpha=.42;drawBuild({x:p.x,y:p.y,type:selectedBuild,hp:1,maxHp:1},t);ctx.globalAlpha=1}}
     ctx.restore();
   }
-  function update(dt,t){if(!started||paused||over)return;elapsed+=dt;timerLeft=Math.max(0,180-elapsed);$('#timer').textContent=`${String(Math.floor(timerLeft/60)).padStart(2,'0')}:${String(Math.floor(timerLeft%60)).padStart(2,'0')}`;
+  function update(dt,t){if(!started||paused||over)return;elapsed+=dt;timerLeft=0;
+    const worldMinutes=Math.floor(elapsed/60),worldSeconds=Math.floor(elapsed%60);$('#timer').textContent=`EXPLORE · ${String(worldMinutes).padStart(2,'0')}:${String(worldSeconds).padStart(2,'0')}`;
     const dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);let mx=dx+moveTouch.x,my=dy+moveTouch.y;const len=Math.hypot(mx,my)||1;if(mx||my){player.x=clamp(player.x+mx/len*player.speed*dt,45,W-45);player.y=clamp(player.y+my/len*player.speed*dt,90,H-45);if(mx)player.face=mx>0?1:-1}
     player.attack=Math.max(0,player.attack-dt);if(player.invuln>0)player.invuln-=dt;
     if(keys[' ']&&player.attack<=0){attackNearest()}
@@ -142,7 +150,7 @@
       if(d.role==='attack'){const b=d.team===0?bases.find(x=>x.team!==0):bases[0];if(!b)continue;moveAI(d,b,dt);if(dist(d,b)<190&&d.attack<=0){shoot(d,{x:b.x+rand(-20,20),y:b.y+rand(-20,20)},d.team,5,340);d.attack=1.35}}
       if(d.hp<d.maxHp&&Math.random()<dt*.018)d.hp=Math.min(d.maxHp,d.hp+1);
     }
-    // Timid enemy nest repairs/builds and sends their flock forward
+    // Enemy nest repairs/builds and sends its flock across the open world
     if(elapsed>34&&elapsed%21<dt){const b=bases[1];if(b.hp<94){b.hp=Math.min(100,b.hp+3);notify('Rival flock patched up their nest!')}else if(Math.random()<.7){builds.push({x:b.x+rand(-100,100),y:b.y+rand(-90,90),type:'turret',team:1,hp:56,maxHp:56,attack:0})}}
     // Turrets find nearby enemies
     for(const b of builds){if(b.type!=='turret'||b.hp<=0)continue;b.attack-=dt;const foe=ducks.filter(d=>d.hp>0&&d.team!==b.team&&dist(d,b)<250).sort((a,c)=>dist(a,b)-dist(c,b))[0];if(foe&&b.attack<=0){shoot(b,foe,b.team,12,440);b.attack=1.2}}
@@ -155,7 +163,7 @@
     shots=shots.filter(s=>s.life>0);for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}particles=particles.filter(p=>p.life>0);
     // Ambient duck attacks if approaching their target, otherwise help protect home
     if(elapsed>45&&elapsed%8<dt){for(const d of ducks.filter(x=>x.team===1&&x.role==='gather'))if(Math.random()<.5)d.role='attack'}
-    if(timerLeft<=0){endGame(bases[0].hp>bases[1].hp)}
+    // Open-world mode has no match countdown or automatic match loss.
     if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('#toast').classList.remove('show')}
     const near=loot.filter(x=>!x.taken&&dist(player,x)<100).sort((a,b)=>dist(player,a)-dist(player,b))[0];$('#nearby-prompt').textContent=near?`E  PICK UP ${near.type.toUpperCase()}  +${near.amount}`:'';
     if(Math.floor(elapsed*3)!==Math.floor((elapsed-dt)*3))syncHUD();
