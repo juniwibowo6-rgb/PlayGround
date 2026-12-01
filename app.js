@@ -26,6 +26,8 @@
     bases=[{x:185,y:520,team:0,hp:100,maxHp:100,name:'HOME NEST',r:58},{x:1608,y:520,team:1,hp:100,maxHp:100,name:'RIVAL NEST',r:58}];
     if(mode==='ffa') bases.push({x:900,y:165,team:2,hp:100,maxHp:100,name:'WILD NEST',r:50});
     loot=[];builds=[];shots=[];particles=[];score=0;gatherCount=0;elapsed=0;timerLeft=180;inventory.wood=8;inventory.metal=4;inventory.seeds=4;targetBase=bases.find(b=>b.team===1);over=false;
+    // Keep a guaranteed starter haul close to the player so gathering is easy to discover.
+    spawnLoot(270,520,'wood');spawnLoot(296,555,'metal');spawnLoot(300,480,'seeds');
     for(let i=0;i<31;i++)spawnLoot(rand(330,1450),rand(125,915),['wood','metal','seeds'][Math.floor(Math.random()*3)]);
     for(let i=0;i<12;i++)spawnLoot(rand(320,1480),rand(140,920),Math.random()<.58?'wood':'seeds');
     syncHUD();
@@ -43,7 +45,8 @@
   function startGame(){createDucks();started=true;paused=false;$('#start-modal').classList.add('hidden');$('#pause-modal').classList.add('hidden');$('#end-modal').classList.add('hidden');resizeModeLabel();notify('Find the field haul and build your way to victory!')}
   function endGame(won){if(over)return;over=true;paused=true;$('#end-emblem').textContent=won?'🏆':'🪶';$('#end-kicker').textContent=won?'POND CHAMPIONS':'THE FLOCK FLEW';$('#end-title').textContent=won?'Nest secured!':'Your nest needs a little work.';$('#end-copy').textContent=won?'The rival flock has flown the coop. Fine work, feathered friend.':'The rival flock took the nest this time. Fancy a rematch?';$('#end-modal').classList.remove('hidden')}
   function setBuild(kind){selectedBuild=kind;$$('.build-button').forEach(b=>b.classList.toggle('selected',b.dataset.build===kind));notify(`${buildNames[kind]} selected — click nearby ground to place`)}
-  function gather(){if(!player||player.hp<=0)return;const item=loot.filter(x=>!x.taken&&dist(player,x)<64).sort((a,b)=>dist(player,a)-dist(player,b))[0];if(!item){notify('No field haul nearby — waddle toward the little bundles!');return}item.taken=true;inventory[item.type]+=item.amount;gatherCount++;score+=item.amount;for(let i=0;i<7;i++)particles.push({x:item.x,y:item.y,vx:rand(-45,45),vy:rand(-70,-15),life:.7,max:.7,color:item.type==='wood'?'#e7c47c':item.type==='metal'?'#b9d1c1':'#d5ef80'});notify(`+${item.amount} ${item.type==='wood'?'wood':item.type==='metal'?'scrap':'seeds'} — nice haul!`);syncHUD()}
+  function collectItem(item){if(!item||item.taken)return false;item.taken=true;inventory[item.type]+=item.amount;gatherCount++;score+=item.amount;for(let i=0;i<7;i++)particles.push({x:item.x,y:item.y,vx:rand(-45,45),vy:rand(-70,-15),life:.7,max:.7,color:item.type==='wood'?'#e7c47c':item.type==='metal'?'#b9d1c1':'#d5ef80'});notify(`+${item.amount} ${item.type==='wood'?'wood':item.type==='metal'?'scrap':'seeds'} — nice haul!`);syncHUD();return true}
+  function gather(){if(!player||player.hp<=0)return;const item=loot.filter(x=>!x.taken&&dist(player,x)<100).sort((a,b)=>dist(player,a)-dist(player,b))[0];if(!item){notify('No field haul nearby — waddle toward the little bundles!');return}collectItem(item)}
   function canAfford(kind){const c=costs[kind];return inventory.wood>=c.wood&&inventory.metal>=c.metal&&inventory.seeds>=c.seeds}
   function placeBuild(wx,wy){if(!canAfford(selectedBuild)){notify('Not enough supplies for that build.');return}if(Math.hypot(wx-player.x,wy-player.y)>245){notify('That spot is too far away — waddle closer.');return}if(bases.some(b=>Math.hypot(b.x-wx,b.y-wy)<90)||builds.some(b=>Math.hypot(b.x-wx,b.y-wy)<50)){notify('That spot is a little crowded.');return}if(wy<100||wy>H-75){notify('Build on the meadow, not the pond edge.');return}const c=costs[selectedBuild];inventory.wood-=c.wood;inventory.metal-=c.metal;inventory.seeds-=c.seeds;builds.push({x:wx,y:wy,type:selectedBuild,team:0,hp:selectedBuild==='wall'?55:65,maxHp:selectedBuild==='wall'?55:65,attack:0});score+=5;syncHUD();notify(`${buildNames[selectedBuild]} built! Your nest is looking sturdy.`)}
   function shoot(from,to,team,damage=8,speed=480,target=null){const dx=to.x-from.x,dy=to.y-from.y,angle=Math.atan2(dy,dx);shots.push({x:from.x,y:from.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,team,damage,speed,target,life:Math.hypot(dx,dy)/speed+.5})}
@@ -154,13 +157,13 @@
     if(elapsed>45&&elapsed%8<dt){for(const d of ducks.filter(x=>x.team===1&&x.role==='gather'))if(Math.random()<.5)d.role='attack'}
     if(timerLeft<=0){endGame(bases[0].hp>bases[1].hp)}
     if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('#toast').classList.remove('show')}
-    const near=loot.filter(x=>!x.taken&&dist(player,x)<60)[0];$('#nearby-prompt').textContent=near?`E  PICK UP ${near.type.toUpperCase()}  +${near.amount}`:'';
+    const near=loot.filter(x=>!x.taken&&dist(player,x)<100).sort((a,b)=>dist(player,a)-dist(player,b))[0];$('#nearby-prompt').textContent=near?`E  PICK UP ${near.type.toUpperCase()}  +${near.amount}`:'';
     if(Math.floor(elapsed*3)!==Math.floor((elapsed-dt)*3))syncHUD();
   }
   function moveAI(d,target,dt){if(!target)return;const dx=target.x-d.x,dy=target.y-d.y,l=Math.hypot(dx,dy);if(l<20)return;const speed=d.speed*(d.role==='gather'?.9:1);d.x=clamp(d.x+dx/l*speed*dt,45,W-45);d.y=clamp(d.y+dy/l*speed*dt,85,H-45);if(dx)d.face=dx>0?1:-1}
   function frame(now){const t=now/1000,dt=Math.min(.04,(now-last)/1000||0);last=now;update(dt,t);drawWorld(t);requestAnimationFrame(frame)}requestAnimationFrame(frame);
   // Canvas clicks: build placement is intentionally explicit via the selected card; attack with the right mouse button or space.
-  canvas.addEventListener('click',e=>{if(!started||paused||over)return;const r=canvas.getBoundingClientRect();const p=screenToWorld(e.clientX-r.left,e.clientY-r.top);const aimed=bases.filter(b=>b.team!==0&&Math.hypot(b.x-p.x,b.y-p.y)<105)[0];const foe=ducks.find(d=>d.team!==0&&d.hp>0&&Math.hypot(d.x-p.x,d.y-p.y)<42);if(aimed||foe){attackAt(p.x,p.y)}else{placeBuild(p.x,p.y)}});
+  canvas.addEventListener('click',e=>{if(!started||paused||over)return;const r=canvas.getBoundingClientRect();const p=screenToWorld(e.clientX-r.left,e.clientY-r.top);const clickedLoot=loot.filter(x=>!x.taken&&Math.hypot(x.x-p.x,x.y-p.y)<28).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];if(clickedLoot){if(dist(player,clickedLoot)<120)collectItem(clickedLoot);else notify('Waddle closer to pick up that bundle!');return}const aimed=bases.filter(b=>b.team!==0&&Math.hypot(b.x-p.x,b.y-p.y)<105)[0];const foe=ducks.find(d=>d.team!==0&&d.hp>0&&Math.hypot(d.x-p.x,d.y-p.y)<42);if(aimed||foe){attackAt(p.x,p.y)}else{placeBuild(p.x,p.y)}});
   canvas.addEventListener('pointermove',e=>{const r=canvas.getBoundingClientRect();pointer.x=e.clientX-r.left;pointer.y=e.clientY-r.top});
   // Keyboard descriptions remain interactive on touch screens too.
   $('#mobile-gather').addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
