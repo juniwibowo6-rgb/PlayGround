@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#18251d">
+  <title>Duckside — Build. Quack. Conquer.</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="game-shell">
+    <canvas id="game" aria-label="Duckside game arena"></canvas>
+    <div class="vignette"></div>
+
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Duckside home"><span class="brand-mark">🦆</span><span>DUCK<span class="brand-light">SIDE</span></span></a>
+      <div class="match-pill"><span class="live-dot"></span><span id="match-label">QUACKDOWN · 2v2</span><i>•</i><span id="timer">03:00</span></div>
+      <div class="top-actions"><button class="icon-button" id="sound-btn" title="Toggle sound">♫</button><button class="icon-button" id="help-btn" title="How to play">?</button><button class="icon-button" id="pause-btn" title="Pause">Ⅱ</button></div>
+    </header>
+
+    <section class="hud-left" aria-label="Your squad">
+      <div class="squad-heading"><span>YOUR SQUAD</span><span class="team-tag">TEAM MALLARD</span></div>
+      <div id="squad-list" class="squad-list"></div>
+      <div class="base-card friendly-base"><div class="base-icon">⌂</div><div class="base-copy"><small>HOME NEST</small><b><span id="home-health">100</span><span class="muted"> / 100</span></b><div class="health-track"><i id="home-bar"></i></div></div></div>
+      <div class="base-card enemy-base"><div class="base-icon">⚑</div><div class="base-copy"><small id="enemy-name">RIVAL NEST</small><b><span id="enemy-health">100</span><span class="muted"> / 100</span></b><div class="health-track red-track"><i id="enemy-bar"></i></div></div></div>
+    </section>
+
+    <section class="hud-right">
+      <div class="resource-card"><div class="resource-title"><span>FIELD HAUL</span><span class="tiny-label">PICK UP: <kbd>E</kbd></span></div><div class="resources"><div class="resource"><span class="resource-icon wood">▰</span><b id="wood-count">0</b><small>WOOD</small></div><div class="resource"><span class="resource-icon metal">◆</span><b id="metal-count">0</b><small>SCRAP</small></div><div class="resource"><span class="resource-icon seed">✿</span><b id="seed-count">0</b><small>SEEDS</small></div></div></div>
+      <button class="party-card" id="party-btn"><span class="party-icon">＋</span><span><b>PLAY WITH FRIENDS</b><small>Invite your flock · <em id="party-code">DUCK-4821</em></small></span><span class="party-arrow">↗</span></button>
+    </section>
+
+    <div class="objective"><span class="objective-icon">✦</span><div><b id="objective-title">BREAK THEIR NEST</b><small id="objective-copy">Gather, build, and take down the rival core.</small></div></div>
+
+    <div class="toast" id="toast" aria-live="polite"></div>
+    <div class="nearby-prompt" id="nearby-prompt"></div>
+
+    <footer class="bottom-hud">
+      <div class="control-hint"><span class="key-group"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>MOVE</span><span class="hint-divider"></span><kbd>E</kbd><span>GATHER</span><span class="hint-divider"></span><kbd>SPACE</kbd><span>PECK</span></div>
+      <div class="build-tools"><span class="build-label">QUICK BUILD</span><button class="build-button selected" data-build="wall"><span class="build-art wall-art">▥</span><span><b>WALL</b><small>4 wood</small></span><kbd>1</kbd></button><button class="build-button" data-build="turret"><span class="build-art turret-art">✹</span><span><b>POP-GUN</b><small>6 wood · 3 scrap</small></span><kbd>2</kbd></button><button class="build-button" data-build="decoy"><span class="build-art decoy-art">♟</span><span><b>DECOY</b><small>3 wood · 2 seeds</small></span><kbd>3</kbd></button></div>
+      <button class="attack-tip" id="attack-tip"><span class="tip-icon">➤</span><span><b>CLICK TO PECK</b><small>Aim at enemy structures</small></span></button>
+    </footer>
+
+    <div class="modal-backdrop" id="start-modal">
+      <div class="start-card">
+        <div class="card-topline"><span>THE GREAT QUACKDOWN</span><span class="season-pill">FIELD SEASON 04</span></div>
+        <div class="hero-copy"><span class="hero-duck">🦆</span><div><h1>DUCK<span>SIDE</span></h1><p>Build your nest. Rally your flock.<br>Send the other ducks packing.</p></div></div>
+        <div class="mode-label">CHOOSE YOUR SCRAP</div>
+        <div class="mode-options"><button class="mode-option active" data-mode="duo"><span class="mode-icon">✌</span><span><b>DUO DUCKS</b><small>You + a buddy vs rival flock</small></span><span class="mode-check">✓</span></button><button class="mode-option" data-mode="solo"><span class="mode-icon">⚔</span><span><b>SOLO SCRAMBLE</b><small>One duck against one duck</small></span><span class="mode-check">✓</span></button><button class="mode-option" data-mode="ffa"><span class="mode-icon">♨</span><span><b>FOUR-WAY FRENZY</b><small>Every flock for themselves</small></span><span class="mode-check">✓</span></button></div>
+        <div class="start-meta"><span><i class="tiny-dot"></i> FRIENDLY FLOCK: <b>YOU + AI BUDDY</b></span><button id="copy-code">INVITE CODE <b>DUCK-4821</b> <span>⧉</span></button></div>
+        <button class="play-button" id="play-button"><span>ENTER THE POND</span><b>→</b></button>
+        <div class="solo-note">A playful local skirmish with AI flocks · no account needed</div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop hidden" id="pause-modal"><div class="small-modal"><span class="modal-emblem">Ⅱ</span><div class="card-topline">TAKE A BREATHER</div><h2>Paused, little duck.</h2><p>Your pond will wait right here.</p><button class="play-button" id="resume-button"><span>BACK TO THE POND</span><b>→</b></button></div></div>
+    <div class="modal-backdrop hidden" id="help-modal"><div class="small-modal help-card"><button class="close-modal" data-close="help-modal">×</button><div class="card-topline">A FIELD GUIDE FOR DUCKS</div><h2>Make a little mayhem.</h2><div class="help-row"><kbd>W A S D</kbd><span>Waddle around the pond</span></div><div class="help-row"><kbd>E</kbd><span>Gather nearby wood, scrap & seeds</span></div><div class="help-row"><kbd>1 2 3</kbd><span>Choose a build, then click the ground</span></div><div class="help-row"><kbd>SPACE</kbd><span>Peck foes nearby · click a base to aim</span></div><p>Build walls to protect your nest. Pop-guns fire at nearby enemies. Take down the glowing rival nest to win!</p><button class="play-button" data-close="help-modal"><span>GOT IT, QUACK ON</span><b>→</b></button></div></div>
+    <div class="modal-backdrop hidden" id="end-modal"><div class="small-modal end-card"><span class="modal-emblem" id="end-emblem">🏆</span><div class="card-topline" id="end-kicker">POND CHAMPIONS</div><h2 id="end-title">Nest secured!</h2><p id="end-copy">The rival flock has flown the coop.</p><button class="play-button" id="rematch-button"><span>PLAY AGAIN</span><b>↻</b></button></div></div>
+    <div class="mobile-controls"><button id="mobile-attack">✦</button><div class="dpad"><button data-dir="up">▲</button><button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button></div><button id="mobile-gather">E</button></div>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
