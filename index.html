@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#071b25" />
+  <title>Nestbound — Pond Brawl</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%F0%9F%A6%86%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+  <main class="game-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Nestbound home"><span class="brand-mark">✳</span><span>NEST<span class="brand-light">BOUND</span></span><i>pond brawl</i></a>
+      <div class="season-tag"><span class="live-dot"></span> LIVE POND <span class="season-divider">/</span> DAY 04</div>
+      <div class="profile"><span class="profile-avatar">🦆</span><span class="profile-name">Mallow</span><span class="level-badge">LV 03</span></div>
+    </header>
+
+    <section class="game-layout">
+      <div class="scene-wrap">
+        <canvas id="pond" aria-label="Isometric duck pond game scene"></canvas>
+        <div class="scene-vignette"></div>
+        <div class="scene-topline">
+          <div class="location"><span class="location-pin">⌖</span><span><b>WILLOWMERE POND</b><small>THE SHALLOWS · 12:48 PM</small></span></div>
+          <button class="sound-toggle" id="soundToggle" aria-label="Toggle sound">♫ <span>SOUND ON</span></button>
+        </div>
+        <div class="resource-strip" aria-label="Resources">
+          <div class="resource-chip reed-chip"><span class="resource-icon">♧</span><span><b id="reedCount">12</b><small>REEDS</small></span><i class="resource-plus">+</i></div>
+          <div class="resource-chip pebble-chip"><span class="resource-icon">◆</span><span><b id="pebbleCount">8</b><small>PEBBLES</small></span><i class="resource-plus">+</i></div>
+          <div class="resource-chip feather-chip"><span class="resource-icon">✦</span><span><b id="featherCount">3</b><small>FEATHERS</small></span><i class="resource-plus">+</i></div>
+        </div>
+        <div class="map-card"><canvas id="minimap" width="124" height="84"></canvas><span>SHALLOWS</span></div>
+        <div class="toast" id="toast"></div>
+        <div class="objective-card" id="objectiveCard">
+          <span class="objective-eyebrow"><span class="objective-star">✦</span> POND RUMBLE</span>
+          <strong id="objectiveTitle">Ruffle their feathers.</strong>
+          <span class="objective-sub" id="objectiveSub">Collect · build · take the rival nest</span>
+          <div class="objective-progress"><span id="objectiveProgress"></span></div>
+        </div>
+        <div class="touch-controls" aria-label="Touch game controls">
+          <div class="joystick" id="joystick"><div class="joy-ring"></div><div class="joy-knob" id="joyKnob"></div></div>
+          <div class="action-buttons"><button class="touch-action team-action" id="teamTouch"><span>🤝</span><small>TEAM</small></button><button class="touch-action peck-action" id="peckTouch"><span>↗</span><small>PECK</small></button></div>
+        </div>
+        <div class="keyboard-hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <span>to paddle</span><kbd>SPACE</kbd> <span>peck</span></div>
+        <div class="scene-bottom-fade"></div>
+      </div>
+
+      <aside class="side-panel">
+        <div class="pond-status"><div><span class="eyebrow">YOUR NEST</span><h1>Reed <em>haven</em></h1></div><div class="nest-level">NEST<br><b id="nestLevel">01</b></div></div>
+        <div class="nest-health"><div class="health-label"><span><i class="health-dot"></i> NEST INTEGRITY</span><b id="healthText">100%</b></div><div class="health-track"><span id="healthFill"></span></div></div>
+        <div class="panel-rule"></div>
+        <div class="section-heading"><span>MAKE IT YOURS</span><span class="tiny-spark">✳</span></div>
+        <div class="nest-preview" id="nestPreview"><div class="preview-glow"></div><div class="preview-nest">🪹</div><div class="preview-details"><b id="nestStyle">Starter nest</b><small id="nestDetail">A cozy little beginning</small></div><span class="preview-arrow">↗</span></div>
+        <button class="upgrade-button" id="upgradeButton"><span class="upgrade-symbol">↗</span><span><b>Build your nest</b><small>UPGRADE TO LEVEL <span id="nextLevel">02</span></small></span><span class="upgrade-cost"><i>♧ <b id="reedCost">10</b></i><i>◆ <b id="pebbleCost">6</b></i></span></button>
+        <div class="section-heading style-heading"><span>FEATHER YOUR LOOK</span><button class="text-action" id="styleCycle">CHANGE <span>↗</span></button></div>
+        <div class="style-swatches" id="styleSwatches"><button class="swatch active" data-color="#f2c56b" style="--swatch:#f2c56b" aria-label="Golden duck"></button><button class="swatch" data-color="#e8e2d5" style="--swatch:#e8e2d5" aria-label="Ivory duck"></button><button class="swatch" data-color="#d88b72" style="--swatch:#d88b72" aria-label="Coral duck"></button><button class="swatch" data-color="#91bba0" style="--swatch:#91bba0" aria-label="Mint duck"></button><button class="swatch" data-color="#b397d3" style="--swatch:#b397d3" aria-label="Lilac duck"></button><span class="swatch-label" id="swatchLabel">SUNNY</span></div>
+        <div class="panel-rule"></div>
+        <div class="section-heading crew-heading"><span>YOUR FLOCK</span><span class="crew-count" id="crewCount">1 / 3</span></div>
+        <div class="crew-list" id="crewList"><div class="crew-member"><span class="crew-avatar player-avatar">🦆</span><span><b>You</b><small>nest guardian</small></span><i class="online-status"></i></div></div>
+        <button class="invite-button" id="teamButton"><span class="invite-plus">＋</span><span><b>Team up</b><small>Recruit a pond pal</small></span><span class="invite-cost">✦ 2</span></button>
+        <div class="panel-rule watch-rule"></div>
+        <div class="section-heading watch-heading"><span>POND WATCH</span><span class="crew-count" id="raidBadge">RAID 19S</span></div>
+        <div class="rival-watch">
+          <div class="rival-watch-head"><span class="rival-avatar">🦆</span><span><b>Bramble’s nest</b><small>rival · reed baron</small></span><i id="rivalPct">0%</i></div>
+          <div class="rival-watch-track"><span id="rivalFill"></span></div>
+          <div class="rival-watch-meta"><span><i class="live-dot"></i>2 guards online</span><span id="raidText">raid in 19s</span></div>
+        </div>
+        <div class="pond-chatter"><span>MOSS</span> “nice nest. shame if some-duck pecked it…”</div>
+        <div class="panel-footer"><span><i class="footer-dot"></i> POND OPEN</span><span>v1.04 <b>·</b> <span class="footer-link">HOW TO PLAY</span></span></div>
+      </aside>
+    </section>
+    <footer class="bottom-bar"><span>✳ <b>THE POND IS YOURS.</b> MAKE A SPLASH.</span><span>CREATED FOR THE CURIOUS <b>✦</b></span></footer>
+    <div class="modal-backdrop" id="modalBackdrop" hidden><div class="result-modal"><div class="modal-icon" id="modalIcon">🏆</div><span class="eyebrow">A LEGENDARY SPLASH</span><h2 id="modalTitle">Pond champion!</h2><p id="modalCopy">The rival nest has fallen. Willowmere is yours.</p><button class="upgrade-button modal-button" id="playAgain">PLAY AGAIN <span>↗</span></button></div></div>
+  </main>
+  <script type="module" src="game.js"></script>
+</body>
+</html>
