@@ -118,7 +118,8 @@ export function createCredentialClient({ env = process.env, request = fetch, mas
       const merged = { ...data.auth, ...repositoryAuth }
       remember(merged)
       save(authFile, merged)
-      save(stateFile, { revision: data.revision, auth: data.auth, imported })
+      save(stateFile, { revision: data.revision, auth: data.auth, imported,
+        refreshProviders: data.refresh_providers || (data.revision ? Object.keys(data.auth || {}) : []) })
       // OpenCode gives inline auth absolute precedence over auth.json.
       // Use the merged file so OAuth refreshes remain visible to synchronization.
       writeEnv(env.GITHUB_ENV, 'OPENCODE_AUTH_CONTENT', '')
@@ -137,9 +138,9 @@ export function createCredentialClient({ env = process.env, request = fetch, mas
       return
     }
     const state = JSON.parse(readFileSync(stateFile, 'utf8'))
-    if (state.syncStopped) {
+    if (state.syncStopped || !state.revision) {
       if (release) {
-        await consoleBridge.remove(state.consoleCredential)
+        if (state.consoleCredential) await consoleBridge.remove(state.consoleCredential)
         for (const id of Object.values(state.providerCredentials || {})) await providerBridge.remove(id).catch(() => {})
         rmSync(stateFile, { force: true }); rmSync(authFile, { force: true })
       }
@@ -153,12 +154,14 @@ export function createCredentialClient({ env = process.env, request = fetch, mas
     }
     // Only return the providers actually checked out from this account.
     const imported = new Set(state.imported || Object.keys(state.auth))
-    const selected = Object.fromEntries(Object.keys(state.auth).map(key => [key, imported.has(key) ? auth[key] : state.auth[key]]))
+    const refreshProviders = state.refreshProviders || Object.keys(state.auth)
+    const selected = Object.fromEntries(refreshProviders.map(key => [key, imported.has(key) ? auth[key] : state.auth[key]]))
     remember(selected)
-    const changed = JSON.stringify(selected) !== JSON.stringify(state.auth)
+    const previous = Object.fromEntries(refreshProviders.map(key => [key, state.auth[key]]))
+    const changed = JSON.stringify(selected) !== JSON.stringify(previous)
     try {
       const data = await call({ operation: 'refresh', revision: state.revision, ...(changed ? { auth: selected } : {}), release })
-      save(stateFile, { revision: data.revision, auth: selected, imported: [...imported], ...(state.consoleCredential ? { consoleCredential: state.consoleCredential } : {}), ...(Object.keys(state.providerCredentials || {}).length ? { providerCredentials: state.providerCredentials } : {}) })
+      save(stateFile, { revision: data.revision, auth: { ...state.auth, ...selected }, imported: [...imported], refreshProviders, ...(state.consoleCredential ? { consoleCredential: state.consoleCredential } : {}), ...(Object.keys(state.providerCredentials || {}).length ? { providerCredentials: state.providerCredentials } : {}) })
     } catch (error) {
       if (error.status === 409) {
         if (state.consoleCredential && !release) save(stateFile, { ...state, syncStopped: true })

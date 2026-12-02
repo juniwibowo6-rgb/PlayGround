@@ -26,6 +26,14 @@ export function bounded(operation, milliseconds, label) {
 
 const children = new Set()
 let recordChildren = () => {}
+// Both the idle watchdog and workflow cleanup can request shutdown. Keep the
+// handlers installed until checkpoint saving and the ended callback finish.
+export function onShutdownSignal(shutdown, target = process) {
+  let requested = false
+  const handler = () => { if (requested) return; requested = true; shutdown() }
+  for (const name of ['SIGTERM', 'SIGINT']) target.on(name, handler)
+  return () => { for (const name of ['SIGTERM', 'SIGINT']) target.removeListener(name, handler) }
+}
 export function terminateChildren() {
   for (const proc of children) signalChild(proc, 'SIGKILL')
 }
@@ -323,7 +331,7 @@ async function serve() {
   void upload()
   let stopping = false
   const events = new AbortController()
-  for (const name of ['SIGTERM', 'SIGINT']) process.once(name, () => {
+  onShutdownSignal(() => {
     stopping = true
     events.abort()
     proxy.close()
